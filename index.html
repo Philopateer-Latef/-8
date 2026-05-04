@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Casio Calculator Pro</title>
+
+<style>
+:root{
+  --bg:#1e1e2f;
+  --panel:#2a2a40;
+  --screen:#0f0f1a;
+  --btn:#3a3a5a;
+  --btn-hover:#50507a;
+  --text:#ffffff;
+  --accent:#00d4ff;
+}
+
+body.light{
+  --bg:#e9e9ef;
+  --panel:#ffffff;
+  --screen:#111;
+  --btn:#e2e2f2;
+  --btn-hover:#c9c9e6;
+  --text:#000;
+  --accent:#0077ff;
+}
+
+body{
+  margin:0;
+  font-family: Arial, sans-serif;
+  background:var(--bg);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  transition:0.3s;
+}
+
+/* CALCULATOR */
+.calculator{
+  width:340px;
+  background:var(--panel);
+  padding:18px;
+  border-radius:22px;
+  box-shadow:0 12px 35px rgba(0,0,0,0.35);
+  animation:startup 0.6s ease;
+}
+
+@keyframes startup{
+  from{transform:scale(0.6);opacity:0;}
+  to{transform:scale(1);opacity:1;}
+}
+
+/* SCREEN */
+.screen{
+  background:var(--screen);
+  color:var(--text);
+  padding:18px;
+  border-radius:14px;
+  text-align:right;
+  min-height:70px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:6px;
+  overflow:hidden;
+}
+
+.history{
+  font-size:12px;
+  opacity:0.6;
+  min-height:16px;
+}
+
+#display{
+  font-size:28px;
+  font-weight:bold;
+  letter-spacing:1px;
+}
+
+/* POP ANIMATION */
+.screen.pop{
+  animation:pop 0.15s ease;
+}
+
+@keyframes pop{
+  0%{transform:scale(1);}
+  50%{transform:scale(1.03); box-shadow:0 0 18px var(--accent);}
+  100%{transform:scale(1);}
+}
+
+/* TOP BAR */
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:14px;
+}
+
+.small-btn{
+  font-size:12px;
+  padding:8px 10px;
+  border-radius:10px;
+  border:none;
+  cursor:pointer;
+}
+
+/* BUTTON GRID */
+.buttons{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-top:16px;
+}
+
+/* BUTTONS */
+button{
+  padding:16px 0;
+  font-size:18px;
+  border:none;
+  border-radius:14px;
+  cursor:pointer;
+  background:var(--btn);
+  color:var(--text);
+  transition:0.2s;
+  position:relative;
+  overflow:hidden;
+  font-weight:500;
+}
+
+button:hover{
+  background:var(--btn-hover);
+  transform:translateY(-2px);
+}
+
+button:active{
+  transform:scale(0.92);
+}
+
+/* RIPPLE EFFECT */
+button::after{
+  content:"";
+  position:absolute;
+  width:120px;
+  height:120px;
+  background:rgba(255,255,255,0.25);
+  border-radius:50%;
+  transform:scale(0);
+  top:50%;
+  left:50%;
+  translate:-50% -50%;
+  transition:transform 0.4s ease, opacity 0.6s;
+  opacity:0;
+}
+
+button:active::after{
+  transform:scale(2);
+  opacity:0;
+  transition:0s;
+}
+
+/* EQUAL BUTTON */
+.equal{
+  background:var(--accent);
+  color:#fff;
+  font-weight:bold;
+}
+
+.equal:hover{
+  filter:brightness(1.15);
+}
+
+/* RESPONSIVE */
+@media(max-width:400px){
+  .calculator{
+    width:92%;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+  <div class="topbar">
+    <button class="small-btn" onclick="toggleMode()">🌙 / ☀️</button>
+    <button class="small-btn" onclick="clearHistory()">History</button>
+  </div>
+
+  <div class="screen">
+    <div class="history" id="history"></div>
+    <div id="display">0</div>
+  </div>
+
+  <div class="buttons">
+    <button onclick="press('C')">C</button>
+    <button onclick="press('←')">⌫</button>
+    <button onclick="press('%')">%</button>
+    <button onclick="press('/')">÷</button>
+
+    <button onclick="press('7')">7</button>
+    <button onclick="press('8')">8</button>
+    <button onclick="press('9')">9</button>
+    <button onclick="press('*')">×</button>
+
+    <button onclick="press('4')">4</button>
+    <button onclick="press('5')">5</button>
+    <button onclick="press('6')">6</button>
+    <button onclick="press('-')">−</button>
+
+    <button onclick="press('1')">1</button>
+    <button onclick="press('2')">2</button>
+    <button onclick="press('3')">3</button>
+    <button onclick="press('+')">+</button>
+
+    <button onclick="press('0')" style="grid-column:span 2;">0</button>
+    <button onclick="press('.')">.</button>
+    <button class="equal" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+let display = document.getElementById("display");
+let history = document.getElementById("history");
+let current = "";
+
+/* SOUND */
+function beep(){
+  let audio = new Audio("https://www.soundjay.com/buttons/sounds/button-16.mp3");
+  audio.volume = 0.2;
+  audio.play();
+}
+
+/* SCREEN ANIMATION */
+function animateScreen(){
+  let screen = document.querySelector(".screen");
+  screen.classList.remove("pop");
+  void screen.offsetWidth;
+  screen.classList.add("pop");
+}
+
+/* BUTTON PRESS */
+function press(val){
+  beep();
+
+  if(val === "C"){
+    current = "";
+    display.innerText = "0";
+    history.innerText = "";
+    animateScreen();
+    return;
+  }
+
+  if(val === "←"){
+    current = current.slice(0,-1);
+    display.innerText = current || "0";
+    animateScreen();
+    return;
+  }
+
+  current += val;
+  display.innerText = current;
+  animateScreen();
+}
+
+/* CALCULATE */
+function calculate(){
+  try{
+    history.innerText = current + " =";
+    current = eval(current).toString();
+    display.innerText = current;
+    animateScreen();
+  }catch{
+    display.innerText = "Error";
+  }
+}
+
+/* DARK MODE */
+function toggleMode(){
+  document.body.classList.toggle("light");
+}
+
+/* CLEAR HISTORY */
+function clearHistory(){
+  history.innerText = "";
+}
+
+/* KEYBOARD SUPPORT */
+document.addEventListener("keydown",(e)=>{
+  if(!isNaN(e.key) || "+-*/.%".includes(e.key)){
+    press(e.key);
+  }
+  if(e.key === "Enter") calculate();
+  if(e.key === "Backspace") press("←");
+});
+</script>
+
+</body>
+</html>
